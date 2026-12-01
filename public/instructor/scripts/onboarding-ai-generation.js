@@ -353,7 +353,20 @@ function populateFormWithAIContent(aiContent) {
         // Set MCQ options
         if (aiContent.options) {
             const choices = aiContent.options.choices || aiContent.options;
-            
+
+            // Collapse back to a single row first - ensureMcqOptionCount()
+            // only ever grows, so without this, any extra rows left over
+            // from a manual edit or an earlier generation (e.g. a typed-in
+            // option E) would stay behind and get saved alongside the new
+            // AI content instead of being replaced by it.
+            const optionsList = document.getElementById('mcq-options-list');
+            resetMcqOptions(optionsList);
+
+            // Grow to fit however many choices the AI actually returned
+            // before writing into specific lettered inputs below.
+            const choiceCount = Array.isArray(choices) ? choices.length : Object.keys(choices).length;
+            ensureMcqOptionCount(optionsList, choiceCount);
+
             if (Array.isArray(choices)) {
                 choices.forEach((choice, index) => {
                     const option = String.fromCharCode(65 + index);
