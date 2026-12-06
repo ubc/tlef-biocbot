@@ -874,12 +874,6 @@ function enableChatInput() {
     // Clear the noPublishedUnits flag since units are now available
     window.noPublishedUnits = false;
 
-    // Show chat input container
-    const chatInputContainer = document.querySelector('.chat-input-container');
-    if (chatInputContainer) {
-        chatInputContainer.style.display = 'block';
-    }
-
     // Re-enable the chat input field
     const chatInput = document.getElementById('chat-input');
     if (chatInput) {
@@ -887,6 +881,7 @@ function enableChatInput() {
         chatInput.placeholder = 'Type your message here...';
         chatInput.classList.remove('disabled-input');
         chatInput.style.cursor = 'text';
+        delete chatInput.dataset.blockReason;
     }
 
     // Re-enable the send button
@@ -898,9 +893,73 @@ function enableChatInput() {
         sendButton.style.opacity = '1';
     }
 
-    // Show mode toggle
+    // Re-enable the mode toggle
     const modeToggleContainer = document.querySelector('.mode-toggle-container');
     if (modeToggleContainer) {
-        modeToggleContainer.style.display = 'block';
+        modeToggleContainer.style.display = 'flex';
+        modeToggleContainer.classList.remove('chat-control-disabled');
+    }
+    const modeToggleCheckbox = document.getElementById('mode-toggle-checkbox');
+    if (modeToggleCheckbox) {
+        modeToggleCheckbox.disabled = false;
+    }
+
+    // Re-enable Select Unit (disableChatInput only locks it for 'assessment')
+    const unitSelect = document.getElementById('unit-select');
+    if (unitSelect) {
+        unitSelect.disabled = false;
+    }
+}
+
+/**
+ * Disable chat input (message box, send button, mode toggle), for whenever
+ * chat isn't available yet - mid-assessment, no unit chosen, no units
+ * published, or the message cap. Nothing here is hidden or moved (#769):
+ * every control stays exactly where it is and just becomes visibly
+ * unusable, so starting an assessment never reflows the input row.
+ *
+ * Select Unit is the exception: it's only locked for 'assessment', since
+ * for 'unit-pending' (no unit chosen yet) it's the one control that has to
+ * stay reachable no matter what else is blocked - a student can't make
+ * their first unit choice for a course if the only thing that lets them do
+ * that is also disabled.
+ * @param {string} [placeholderText]
+ * @param {string} [reason] - Tags why, so other code (e.g. shouldCreateNewSession
+ *   in student-session.js, and the Select Unit lock above) can tell an
+ *   in-progress assessment apart from the other reasons chat might be
+ *   disabled, now that they all look the same from the outside (a disabled
+ *   input) instead of a hidden container.
+ */
+function disableChatInput(placeholderText = 'Chat is not available right now', reason = '') {
+    const chatInput = document.getElementById('chat-input');
+    if (chatInput) {
+        chatInput.disabled = true;
+        chatInput.placeholder = placeholderText;
+        chatInput.classList.add('disabled-input');
+        chatInput.style.cursor = 'not-allowed';
+        chatInput.dataset.blockReason = reason;
+    }
+
+    const sendButton = document.getElementById('send-button');
+    if (sendButton) {
+        sendButton.disabled = true;
+        sendButton.classList.add('disabled-button');
+        sendButton.style.cursor = 'not-allowed';
+        sendButton.style.opacity = '0.6';
+    }
+
+    const modeToggleContainer = document.querySelector('.mode-toggle-container');
+    if (modeToggleContainer) {
+        modeToggleContainer.style.display = 'flex';
+        modeToggleContainer.classList.add('chat-control-disabled');
+    }
+    const modeToggleCheckbox = document.getElementById('mode-toggle-checkbox');
+    if (modeToggleCheckbox) {
+        modeToggleCheckbox.disabled = true;
+    }
+
+    const unitSelect = document.getElementById('unit-select');
+    if (unitSelect) {
+        unitSelect.disabled = reason === 'assessment';
     }
 }
